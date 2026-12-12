@@ -1,0 +1,4 @@
+<resources>
+    <string name="expandable_card_expand">展开%1$s</string>
+    <string name="expandable_card_collapse">收起%1$s</string>
+</resources>

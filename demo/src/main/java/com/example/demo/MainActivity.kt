@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lanlan3292.material3.extension.ExpressiveIntensitySlider
+import com.lanlan3292.material3.extension.ExpandableCard
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,6 +84,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             var useSystemDynamicColor by remember { mutableStateOf(false) }
+            var isColorPaletteExpanded by remember { mutableStateOf(false) }
             var trackHeightText by remember { mutableStateOf("40") }
             var particleCountText by remember { mutableStateOf("22") }
             var segmentCountText by remember { mutableStateOf("0") }
@@ -274,12 +276,12 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    "使用系统动态颜色",
+                                    "Use system dynamic color",
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 if (!dynamicColorAvailable) {
                                     Text(
-                                        "Android 12 及以上版本可用",
+                                        "Available on Android 12 and later",
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
@@ -289,50 +291,56 @@ class MainActivity : ComponentActivity() {
                                 onCheckedChange = { useSystemDynamicColor = it },
                                 enabled = dynamicColorAvailable,
                                 modifier = Modifier.semantics {
-                                    contentDescription = "使用系统动态颜色"
+                                    contentDescription = "Use system dynamic color"
                                 },
                             )
                         }
-                        Text(
-                            "Material You",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                            Text("Android 12 及以上版本才提供系统动态颜色。")
-                        } else if (systemPalette.isEmpty()) {
-                            Text("当前系统未提供可读取的 Material You 动态颜色资源。")
-                        } else {
-                            systemPalette.chunked(2).forEach { rowColors ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    rowColors.forEach { (name, color) ->
-                                        val textColor =
-                                            if (color.luminance() > 0.5f) Color.Black else Color.White
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(72.dp)
-                                                .background(color)
-                                                .padding(8.dp),
-                                        ) {
-                                            Text(name, modifier = Modifier.align(Alignment.TopStart), color = textColor)
-                                            val colorValue = "#${
-                                                (color.toArgb() and 0xFFFFFF)
-                                                    .toString(16)
-                                                    .uppercase()
-                                                    .padStart(6, '0')
-                                            }"
-                                            Text(
-                                                colorValue,
-                                                modifier = Modifier.align(Alignment.BottomEnd),
-                                                color = textColor,
-                                            )
+                        ExpandableCard(
+                            title = "Material You",
+                            expanded = isColorPaletteExpanded,
+                            onExpandedChange = { isColorPaletteExpanded = it },
+                        ) {
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                                Text("System dynamic colors are available on Android 12 and later.")
+                            } else if (systemPalette.isEmpty()) {
+                                Text("No readable Material You color resources are available on this device.")
+                            } else {
+                                systemPalette.chunked(2).forEach { rowColors ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        rowColors.forEach { (name, color) ->
+                                            val textColor =
+                                                if (color.luminance() > 0.5f) Color.Black else Color.White
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(72.dp)
+                                                    .background(color)
+                                                    .padding(8.dp),
+                                            ) {
+                                                Text(
+                                                    name,
+                                                    modifier = Modifier.align(Alignment.TopStart),
+                                                    color = textColor,
+                                                )
+                                                val colorValue = "#${
+                                                    (color.toArgb() and 0xFFFFFF)
+                                                        .toString(16)
+                                                        .uppercase()
+                                                        .padStart(6, '0')
+                                                }"
+                                                Text(
+                                                    colorValue,
+                                                    modifier = Modifier.align(Alignment.BottomEnd),
+                                                    color = textColor,
+                                                )
+                                            }
                                         }
-                                    }
-                                    if (rowColors.size == 1) {
-                                        Box(Modifier.weight(1f))
+                                        if (rowColors.size == 1) {
+                                            Box(Modifier.weight(1f))
+                                        }
                                     }
                                 }
                             }

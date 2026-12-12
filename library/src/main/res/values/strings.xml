@@ -1,0 +1,4 @@
+<resources>
+    <string name="expandable_card_expand">Expand %1$s</string>
+    <string name="expandable_card_collapse">Collapse %1$s</string>
+</resources>
