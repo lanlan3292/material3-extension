@@ -33,7 +33,7 @@ jobs:
         run: yes | sdkmanager --licenses > /dev/null || true
 
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-37"
+        run: sdkmanager "platforms;android-37.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

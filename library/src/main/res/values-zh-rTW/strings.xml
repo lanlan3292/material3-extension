@@ -1,4 +1,4 @@
 <resources>
-    <string name="expandable_card_expand">展開%1$s</string>
-    <string name="expandable_card_collapse">收合%1$s</string>
+    <string name="expandable_card_expand">展開 %1$s 卡片</string>
+    <string name="expandable_card_collapse">收合 %1$s 卡片</string>
 </resources>
