@@ -1,12 +1,16 @@
 package com.lanlan3292.material3.extension.demo
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.material3.Button
@@ -30,11 +35,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.lanlan3292.material3.extension.ExpressiveIntensitySlider
 
@@ -43,6 +55,34 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val isDarkTheme = androidx.compose.foundation.isSystemInDarkTheme()
+            val context = LocalContext.current
+            val dynamicColorAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val systemPalette = remember {
+                if (!dynamicColorAvailable) {
+                    emptyList()
+                } else {
+                    val groups = listOf(
+                        "system_accent1",
+                        "system_accent2",
+                        "system_accent3",
+                        "system_neutral1",
+                        "system_neutral2",
+                    )
+                    val tones = listOf(0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000)
+                    groups.flatMap { group ->
+                        tones.mapNotNull { tone ->
+                            val name = "${group}_$tone"
+                            val resourceId = context.resources.getIdentifier(name, "color", "android")
+                            if (resourceId == 0) {
+                                null
+                            } else {
+                                name to Color(context.resources.getColor(resourceId, context.theme))
+                            }
+                        }
+                    }
+                }
+            }
+            var useSystemDynamicColor by remember { mutableStateOf(false) }
             var trackHeightText by remember { mutableStateOf("40") }
             var particleCountText by remember { mutableStateOf("22") }
             var segmentCountText by remember { mutableStateOf("0") }
@@ -53,11 +93,14 @@ class MainActivity : ComponentActivity() {
             val segmentCount = segmentCountText.toIntOrNull()?.coerceAtLeast(0) ?: 0
             val sliderSteps = if (segmentCount > 0) (segmentCount - 1).coerceAtLeast(0) else 0
             MaterialTheme(
-                colorScheme = if (isDarkTheme) {
-                    androidx.compose.material3.darkColorScheme()
-                } else {
-                    androidx.compose.material3.lightColorScheme()
-                }
+                colorScheme = when {
+                    useSystemDynamicColor && dynamicColorAvailable && isDarkTheme ->
+                        androidx.compose.material3.dynamicDarkColorScheme(context)
+                    useSystemDynamicColor && dynamicColorAvailable ->
+                        androidx.compose.material3.dynamicLightColorScheme(context)
+                    isDarkTheme -> androidx.compose.material3.darkColorScheme()
+                    else -> androidx.compose.material3.lightColorScheme()
+                },
             ) {
                 key(sliderSteps) {
                     val sliderState = rememberSliderState(value = .50f, steps = sliderSteps)
@@ -225,6 +268,75 @@ class MainActivity : ComponentActivity() {
                 )
             },
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "使用系统动态颜色",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                if (!dynamicColorAvailable) {
+                                    Text(
+                                        "Android 12 及以上版本可用",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = useSystemDynamicColor,
+                                onCheckedChange = { useSystemDynamicColor = it },
+                                enabled = dynamicColorAvailable,
+                                modifier = Modifier.semantics {
+                                    contentDescription = "使用系统动态颜色"
+                                },
+                            )
+                        }
+                        Text(
+                            "Material You",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                            Text("Android 12 及以上版本才提供系统动态颜色。")
+                        } else if (systemPalette.isEmpty()) {
+                            Text("当前系统未提供可读取的 Material You 动态颜色资源。")
+                        } else {
+                            systemPalette.chunked(2).forEach { rowColors ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    rowColors.forEach { (name, color) ->
+                                        val textColor =
+                                            if (color.luminance() > 0.5f) Color.Black else Color.White
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(72.dp)
+                                                .background(color)
+                                                .padding(8.dp),
+                                        ) {
+                                            Text(name, modifier = Modifier.align(Alignment.TopStart), color = textColor)
+                                            val colorValue = "#${
+                                                (color.toArgb() and 0xFFFFFF)
+                                                    .toString(16)
+                                                    .uppercase()
+                                                    .padStart(6, '0')
+                                            }"
+                                            Text(
+                                                colorValue,
+                                                modifier = Modifier.align(Alignment.BottomEnd),
+                                                color = textColor,
+                                            )
+                                        }
+                                    }
+                                    if (rowColors.size == 1) {
+                                        Box(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
