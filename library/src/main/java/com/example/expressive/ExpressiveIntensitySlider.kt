@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -111,7 +112,12 @@ fun ExpressiveIntensitySlider(
             } else {
                 activeIconColor
             },
-        animationSpec = tween(durationMillis = 200),
+        animationSpec =
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                tween(durationMillis = 200)
+            } else {
+                snap()
+            },
         label = "expressiveSliderStartIconColor"
     )
 

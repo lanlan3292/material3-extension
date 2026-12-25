@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
             var isRtl by remember { mutableStateOf(false) }
             var holdDurationText by remember { mutableStateOf("500") }
             var holdConfirmEnabled by remember { mutableStateOf(true) }
+            var keyboardRequiresHold by remember { mutableStateOf(false) }
             var holdConfirmCount by remember { mutableIntStateOf(0) }
             var insetIconStyle by remember { mutableIntStateOf(0) }
             var iconMenuExpanded by remember { mutableStateOf(false) }
@@ -301,6 +302,7 @@ class MainActivity : ComponentActivity() {
                         HoldConfirmButton(
                             onConfirm = { holdConfirmCount++ },
                             holdDurationMillis = holdDuration ?: 500L,
+                            keyboardRequiresHold = keyboardRequiresHold,
                             enabled = holdConfirmEnabled && holdDuration != null,
                             modifier = Modifier.fillMaxWidth(),
                             contentDescription = "Hold to confirm action",
@@ -309,6 +311,16 @@ class MainActivity : ComponentActivity() {
                             Text("Hold to confirm")
                         }
                         Text("Confirmed: $holdConfirmCount times")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Keyboard requires long press", modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = keyboardRequiresHold,
+                                onCheckedChange = { keyboardRequiresHold = it },
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
