@@ -103,7 +103,7 @@ fun ExpandableCard(
                 Column(
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                 ) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(10.dp))
                     content()
                 }
             }

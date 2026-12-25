@@ -42,14 +42,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lanlan3292.material3.extension.ExpressiveIntensitySlider
 import com.lanlan3292.material3.extension.ExpandableCard
+import com.lanlan3292.material3.extension.HoldConfirmButton
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,12 +91,17 @@ class MainActivity : ComponentActivity() {
             var trackHeightText by remember { mutableStateOf("40") }
             var particleCountText by remember { mutableStateOf("22") }
             var segmentCountText by remember { mutableStateOf("0") }
+            var isRtl by remember { mutableStateOf(false) }
+            var holdDurationText by remember { mutableStateOf("500") }
+            var holdConfirmEnabled by remember { mutableStateOf(true) }
+            var holdConfirmCount by remember { mutableIntStateOf(0) }
             var insetIconStyle by remember { mutableIntStateOf(0) }
             var iconMenuExpanded by remember { mutableStateOf(false) }
             val trackHeight = trackHeightText.toIntOrNull()?.coerceIn(12, 100) ?: 40
             val particleCount = particleCountText.toIntOrNull()?.coerceIn(0, 100) ?: 22
             val segmentCount = segmentCountText.toIntOrNull()?.coerceAtLeast(0) ?: 0
             val sliderSteps = if (segmentCount > 0) (segmentCount - 1).coerceAtLeast(0) else 0
+            val holdDuration = holdDurationText.toLongOrNull()?.takeIf { it > 0L }
             MaterialTheme(
                 colorScheme = when {
                     useSystemDynamicColor && dynamicColorAvailable && isDarkTheme ->
@@ -113,6 +121,10 @@ class MainActivity : ComponentActivity() {
                     val showInsetIcon = insetIconStyle != 0
                     val officialInsetIcons = insetIconStyle == 2
                     val sliderValue = sliderState.value
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides
+                            if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    ) {
                     Surface(Modifier.fillMaxSize()) {
                     Column(
                         Modifier
@@ -121,6 +133,9 @@ class MainActivity : ComponentActivity() {
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
+                        Button(onClick = { isRtl = !isRtl }) {
+                            Text(if (isRtl) "Layout direction: RTL" else "Layout direction: LTR")
+                        }
                         Text("${(sliderValue)}", style = MaterialTheme.typography.displaySmall)
                         TextField(
                             value = trackHeightText,
@@ -189,6 +204,7 @@ class MainActivity : ComponentActivity() {
                             particleCount = particleCount,
                             insetIcon = if (showInsetIcon && !officialInsetIcons) boltIcon else if (officialInsetIcons) musicIcon else null,
                             insetEndIcon = if (officialInsetIcons) musicOffIcon else null,
+                            isDarkTheme = isDarkTheme,
                         )
                         Text("Standard Slider", style = MaterialTheme.typography.titleMedium)
                         Slider(
@@ -270,6 +286,39 @@ class MainActivity : ComponentActivity() {
                 )
             },
                         )
+                        Text("Hold-to-confirm button", style = MaterialTheme.typography.titleMedium)
+                        TextField(
+                            value = holdDurationText,
+                            onValueChange = { holdDurationText = it.filter(Char::isDigit) },
+                            label = { Text("Hold duration (ms)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            isError = holdDuration == null,
+                            supportingText = {
+                                if (holdDuration == null) Text("Enter a duration greater than 0 ms")
+                            },
+                        )
+                        HoldConfirmButton(
+                            onConfirm = { holdConfirmCount++ },
+                            holdDurationMillis = holdDuration ?: 500L,
+                            enabled = holdConfirmEnabled && holdDuration != null,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentDescription = "Hold to confirm action",
+                            confirmActionLabel = "Confirm action",
+                        ) {
+                            Text("Hold to confirm")
+                        }
+                        Text("Confirmed: $holdConfirmCount times")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Enable hold-to-confirm", modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = holdConfirmEnabled,
+                                onCheckedChange = { holdConfirmEnabled = it },
+                            )
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -345,6 +394,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

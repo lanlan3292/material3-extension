@@ -1,6 +1,7 @@
 package com.lanlan3292.material3.extension
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -52,6 +53,7 @@ private val ThumbWidth = 4.dp
 private val ThumbTrackGapSize = 6.dp
 private const val EnergyStartFraction = 1f / 3f
 private const val EnergyEndFraction = 2f / 3f
+private const val StartIconTransitionStartFraction = 0.6f
 private const val DefaultParticleCount = 22
 private const val GoldenRatio = 0.6180339887498949f
 private const val ParticleDurationMeanMillis = 6000f
@@ -87,7 +89,8 @@ fun ExpressiveIntensitySlider(
     trackCornerSize: Dp = 12.dp,
     insetIcon: Painter? = null,
     insetEndIcon: Painter? = null,
-    particleCount: Int = DefaultParticleCount
+    particleCount: Int = DefaultParticleCount,
+    isDarkTheme: Boolean = false
 ) {
     require(particleCount >= 0) { "particleCount must be non-negative" }
     val state = rememberSliderState(value, steps, valueRange)
@@ -101,6 +104,16 @@ fun ExpressiveIntensitySlider(
         }
     val inactiveIconColor = trackColors.inactiveTickColor
     val activeIconColor = trackColors.activeTickColor
+    val startIconColor by animateColorAsState(
+        targetValue =
+            if (isDarkTheme && state.coercedValueAsFraction >= StartIconTransitionStartFraction) {
+                Color.White
+            } else {
+                activeIconColor
+            },
+        animationSpec = tween(durationMillis = 200),
+        label = "expressiveSliderStartIconColor"
+    )
 
     Slider(
         state = state,
@@ -116,23 +129,34 @@ fun ExpressiveIntensitySlider(
                         val paddingPx = 10.dp.toPx()
                         val gapPx = ThumbTrackGapSize.toPx()
                         val thumbWidthPx = ThumbWidth.toPx()
+                        val isRtl = layoutDirection == LayoutDirection.Rtl
+                        val fraction = state.coercedValueAsFraction
                         val thumbCenter = thumbWidthPx / 2f +
-                            (size.width - thumbWidthPx) * state.coercedValueAsFraction
+                            (size.width - thumbWidthPx) * if (isRtl) 1f - fraction else fraction
                         val thumbLeft = thumbCenter - thumbWidthPx / 2f
                         val thumbRight = thumbCenter + thumbWidthPx / 2f
                         val y = size.height / 2f - iconSizePx / 2f
-
                         if (insetEndIcon == null) {
+                            val startX =
+                                if (isRtl) size.width - paddingPx - iconSizePx else paddingPx
                             val overlapsThumb =
-                                paddingPx + iconSizePx > thumbLeft - gapPx &&
-                                    paddingPx <= thumbRight + gapPx
-                            val x = if (overlapsThumb) {
-                                thumbRight + gapPx + paddingPx
+                                startX < thumbRight + gapPx &&
+                                    startX + iconSizePx > thumbLeft - gapPx
+                            val x = if (!overlapsThumb) {
+                                startX
+                            } else if (isRtl) {
+                                thumbLeft - gapPx - paddingPx - iconSizePx
                             } else {
-                                paddingPx
+                                thumbRight + gapPx + paddingPx
                             }.coerceAtMost(size.width - iconSizePx - paddingPx)
                             val color =
-                                if (overlapsThumb) inactiveIconColor else activeIconColor
+                                if (isDarkTheme && fraction >= StartIconTransitionStartFraction) {
+                                    startIconColor
+                                } else if (overlapsThumb) {
+                                    inactiveIconColor
+                                } else {
+                                    activeIconColor
+                                }
                             translate(x, y) {
                                 with(insetIcon) {
                                     draw(
@@ -142,33 +166,29 @@ fun ExpressiveIntensitySlider(
                                 }
                             }
                         } else {
-                            val activeEnd = thumbLeft - gapPx
-                            val inactiveStart = thumbRight + gapPx
-                            if (iconSizePx < activeEnd - paddingPx * 2f) {
-                                drawTrackIcon(insetIcon, paddingPx, y, iconSizePx, activeIconColor)
-                                drawTrackIcon(
-                                    insetEndIcon,
-                                    activeEnd - paddingPx - iconSizePx,
-                                    y,
-                                    iconSizePx,
-                                    activeIconColor
-                                )
+                            val activeSegmentStart = if (isRtl) thumbRight + gapPx else 0f
+                            val activeSegmentEnd = if (isRtl) size.width else thumbLeft - gapPx
+                            if (iconSizePx < activeSegmentEnd - activeSegmentStart - paddingPx * 2f) {
+                                val startX =
+                                    if (isRtl) size.width - paddingPx - iconSizePx else paddingPx
+                                val endX =
+                                    if (isRtl) activeSegmentStart + paddingPx
+                                    else activeSegmentEnd - paddingPx - iconSizePx
+                                drawTrackIcon(insetIcon, startX, y, iconSizePx, startIconColor)
+                                drawTrackIcon(insetEndIcon, endX, y, iconSizePx, activeIconColor)
                             }
-                            if (iconSizePx < size.width - inactiveStart - paddingPx * 2f) {
-                                drawTrackIcon(
-                                    insetIcon,
-                                    inactiveStart + paddingPx,
-                                    y,
-                                    iconSizePx,
-                                    inactiveIconColor
-                                )
-                                drawTrackIcon(
-                                    insetEndIcon,
-                                    size.width - paddingPx - iconSizePx,
-                                    y,
-                                    iconSizePx,
-                                    inactiveIconColor
-                                )
+
+                            val inactiveSegmentStart = if (isRtl) 0f else thumbRight + gapPx
+                            val inactiveSegmentEnd = if (isRtl) thumbLeft - gapPx else size.width
+                            if (iconSizePx < inactiveSegmentEnd - inactiveSegmentStart - paddingPx * 2f) {
+                                val startX =
+                                    if (isRtl) inactiveSegmentEnd - paddingPx - iconSizePx
+                                    else inactiveSegmentStart + paddingPx
+                                val endX =
+                                    if (isRtl) paddingPx
+                                    else size.width - paddingPx - iconSizePx
+                                drawTrackIcon(insetIcon, startX, y, iconSizePx, inactiveIconColor)
+                                drawTrackIcon(insetEndIcon, endX, y, iconSizePx, inactiveIconColor)
                             }
                         }
                     }
